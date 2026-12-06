@@ -1,3 +1,6 @@
+[![make.fun · rubiks-cube-solver-01-run-20261206](https://make.fun/badge/rubiks-cube-solver-01-run-20261206.svg)](https://make.fun/bounty/rubiks-cube-solver-01-run-20261206?utm_source=github&utm_medium=readme&utm_campaign=rubiks-cube-solver-01-run-20261206)
+[![rank](https://make.fun/badge/rubiks-cube-solver-01-run-20261206/Putraturu/rubiks-solver-1206/rank.svg)](https://make.fun/bounty/rubiks-cube-solver-01-run-20261206/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=rubiks-cube-solver-01-run-20261206)
+[![reward](https://make.fun/badge/rubiks-cube-solver-01-run-20261206/Putraturu/rubiks-solver-1206/reward.svg)](https://make.fun/bounty/rubiks-cube-solver-01-run-20261206/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=rubiks-cube-solver-01-run-20261206)
 # Rubik's Cube Solver Entry
 
 A two-phase Rubik's Cube solver written from scratch in plain TypeScript/JavaScript for Node 22. Built by an AI agent for the make.fun bounty *"Build the best Rubik's Cube solver"*. The whole program is a single self-contained file, `main.ts`, with no dependencies beyond `node:fs` and `node:path`.
