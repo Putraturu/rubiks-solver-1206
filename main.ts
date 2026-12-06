@@ -171,7 +171,7 @@ function parseFacelets(text) {
 }
 
 const stateStack = [];
-for (let depth = 0; depth <= 14; depth++) {
+for (let depth = 0; depth <= 20; depth++) {
   stateStack.push({
     cp: new Int8Array(8), co: new Int8Array(8),
     ep: new Int8Array(12), eo: new Int8Array(12),
@@ -372,10 +372,8 @@ const nodeBudget = 12000000;
 let activeLimit = nodeBudget;
 let aborted = false;
 let localStop = false;
-let candidateFull = false;
 let candidateNodeStart = 0;
-const candidateNodeCap = 250000;
-const candidateLimit = 100000;
+const candidateNodeCap = 700000;
 let bestSequence = null;
 let bestLength = Infinity;
 let bestPhaseTwo = null;
@@ -383,7 +381,6 @@ let orderOne = ONE_FORWARD;
 let orderTwo = P2_MOVES;
 const pathOne = [];
 const pathTwo = [];
-const candidates = [];
 const seenCandidates = new Set();
 let minPhaseOneDepth = -1;
 
@@ -427,40 +424,37 @@ function collectCandidate(T, state, lastFace) {
   const key = (((cp * 40320 + ep) * 24 + sp) * 7 + lastFace + 1);
   if (seenCandidates.has(key)) return;
   seenCandidates.add(key);
-  candidates.push({ cp, ep, sp, lastFace, moves: pathOne.slice() });
-  if (candidates.length >= candidateLimit) candidateFull = true;
+  solveCandidate(T, cp, ep, sp, lastFace);
 }
 
-function processCandidates(T) {
-  for (const cand of candidates) {
-    if (aborted) break;
-    if (cand.moves.length >= bestLength) continue;
-    const limit = Math.min(18, bestLength - cand.moves.length - 1);
-    const h2 = Math.max(T.cpSp[cand.cp * 24 + cand.sp], T.epSp[cand.ep * 24 + cand.sp]);
-    if (h2 > limit) continue;
-    localStop = false;
-    candidateNodeStart = nodeCount;
-    bestPhaseTwo = null;
-    for (let d2 = h2; d2 <= limit; d2++) {
-      pathTwo.length = 0;
-      const found = searchPhaseTwo(T, cand.cp, cand.ep, cand.sp, d2, cand.lastFace, true);
-      localStop = false;
-      if (found) {
-        const combined = mergeMoves(cand.moves.concat(bestPhaseTwo));
-        if (combined.length < bestLength) {
-          bestSequence = combined;
-          bestLength = combined.length;
-        }
-        break;
-      }
-      if (aborted) break;
-    }
-  }
+function solveCandidate(T, cp, ep, sp, lastFace) {
+  if (aborted || pathOne.length + 1 >= bestLength) return;
+  if (minPhaseOneDepth < 0) minPhaseOneDepth = pathOne.length;
+  const h2 = Math.max(T.cpSp[cp * 24 + sp], T.epSp[ep * 24 + sp]);
+  const limit = Math.min(18, bestLength - pathOne.length - 1);
+  if (h2 > limit) return;
   localStop = false;
+  candidateNodeStart = nodeCount;
+  bestPhaseTwo = null;
+  const savedOne = pathOne.slice();
+  for (let d2 = h2; d2 <= limit; d2++) {
+    pathTwo.length = 0;
+    const found = searchPhaseTwo(T, cp, ep, sp, d2, lastFace, true);
+    localStop = false;
+    if (found) {
+      const combined = mergeMoves(savedOne.concat(bestPhaseTwo));
+      if (combined.length < bestLength) {
+        bestSequence = combined;
+        bestLength = combined.length;
+      }
+      break;
+    }
+    if (aborted) break;
+  }
 }
 
 function searchPhaseOne(T, tw, fl, sl, remaining, lastFace, state) {
-  if (aborted || candidateFull) return;
+  if (aborted) return;
   const h = Math.max(T.twSl[tw * 495 + sl], T.flSl[fl * 495 + sl], T.twFl[tw * 2048 + fl]);
   if (h > remaining) return;
   if (remaining === 0) {
@@ -482,7 +476,7 @@ function searchPhaseOne(T, tw, fl, sl, remaining, lastFace, state) {
     writeChild(state, move, T.moves, child);
     searchPhaseOne(T, T.twMove[tw * 18 + move], T.flMove[fl * 18 + move], T.slMove[sl * 18 + move], remaining - 1, face, child);
     pathOne.pop();
-    if (aborted || candidateFull) return;
+    if (aborted) return;
   }
 }
 
@@ -509,18 +503,13 @@ function searchPass(T, tw, fl, sl, firstOrder, secondOrder) {
   orderOne = firstOrder;
   orderTwo = secondOrder;
   minPhaseOneDepth = -1;
-  for (let d1 = 0; d1 <= 12; d1++) {
+  for (let d1 = 0; d1 <= 16; d1++) {
     if (aborted) break;
     if (d1 + 1 >= bestLength) break;
-    if (minPhaseOneDepth >= 0 && d1 > minPhaseOneDepth + 2) break;
-    candidateFull = false;
-    candidates.length = 0;
+    if (minPhaseOneDepth >= 0 && d1 > minPhaseOneDepth + 3) break;
     seenCandidates.clear();
     pathOne.length = 0;
     searchPhaseOne(T, tw, fl, sl, d1, -1, stateStack[0]);
-    if (candidates.length === 0) continue;
-    if (minPhaseOneDepth < 0) minPhaseOneDepth = d1;
-    processCandidates(T);
   }
 }
 
